@@ -5,7 +5,7 @@ services:
     build: ./services/web
     container_name: web-container
     ports:
-      - "8080:80"
+      - "8090:80"
     depends_on:
       product:
         condition: service_healthy
@@ -27,8 +27,6 @@ services:
   product:
     build: ./services/product
     container_name: product-container
-    ports:
-      - "8001:8000"
     restart: unless-stopped
     healthcheck: &backend-health
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=2)"]
@@ -40,8 +38,6 @@ services:
   user:
     build: ./services/user
     container_name: user-container
-    ports:
-      - "8005:8000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
@@ -54,8 +50,6 @@ services:
   order:
     build: ./services/order
     container_name: order-container
-    ports:
-      - "8002:8000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
       USER_SERVICE_URL: http://user:8000
@@ -71,8 +65,6 @@ services:
   payment:
     build: ./services/payment
     container_name: payment-container
-    ports:
-      - "8004:8000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
       ORDER_SERVICE_URL: http://order:8000
@@ -88,8 +80,6 @@ services:
   search:
     build: ./services/search
     container_name: search-container
-    ports:
-      - "8003:8000"
     environment:
       PRODUCT_SERVICE_URL: http://product:8000
     depends_on:
@@ -116,4 +106,3 @@ services:
 
 volumes:
   postgres-data:
-
