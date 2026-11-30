@@ -1,10 +1,31 @@
+# Environment secrets
 .env
+.env.*
+!.env.example
+
+# Python
 venv/
 __pycache__/
 *.py[cod]
 *.sqlite3
+
+# Node.js
+node_modules/
+dist/
+npm-debug.log*
+
+# Docker
+*.log
+
+# IDE and OS
 .DS_Store
-frontend/node_modules/
+.vscode/
+.idea/
+
+# Old project files
 frontend/build/
 backups/
 old_data.json
+
+# Kubernetes
+*.kubeconfig
