@@ -1,13 +1,133 @@
 # Nova E-Commerce – Docker & Kubernetes
 
-Multi-service e-commerce platform (web, product, user, order, payment, search, database) packaged with Docker and deployed on Kubernetes (kubeadm) on AWS EC2.
+A microservices-based e-commerce platform consisting of Web, Product, User, Order, Payment, Search, and PostgreSQL services.
 
-## 1. What is in this repo
+The project supports local deployment using Docker Compose and Kubernetes deployment using kubeadm.
 
+## 1. Project Architecture
+
+The platform consists of the following services:
+
+| Service | Description | Port |
+|---|---|---|
+| Web | Frontend application served through Nginx | 80 |
+| Product | Product management API | 8000 |
+| User | User management and authentication API | 8000 |
+| Order | Order management API | 8000 |
+| Payment | Payment API | 8000 |
+| Search | Product search API | 8000 |
+| Database | PostgreSQL database | 5432 |
+
+The Web service uses Nginx as a reverse proxy to route API requests to the backend microservices.
+
+## 2. Docker Hub Images
+
+All application images are available in the following Docker Hub repository:
+
+**Docker Hub:** https://hub.docker.com/r/moatazdiaaata/nova-ecommerce
+
+| Service | Image |
+|---|---|
+| Web | `moatazdiaaata/nova-ecommerce:web-v2` |
+| Product | `moatazdiaaata/nova-ecommerce:product-v1` |
+| User | `moatazdiaaata/nova-ecommerce:user-v1` |
+| Order | `moatazdiaaata/nova-ecommerce:order-v1` |
+| Payment | `moatazdiaaata/nova-ecommerce:payment-v1` |
+| Search | `moatazdiaaata/nova-ecommerce:search-v1` |
+| Database | `postgres:16` |
+
+Docker Compose pulls the application images automatically. Building the application images locally is not required.
+
+## 3. Run Locally with Docker Compose
+
+### Prerequisites
+
+- Docker Engine
+- Docker Compose plugin
+- Git
+
+### Clone the repository
+
+```bash
+git clone <REPOSITORY_URL>
+cd automated-ecommerce-deployment-platform
 ```
-ecommerce-project/
-├── docker-compose.yml     # run everything locally with Docker Compose
-├── k8s/                   # Kubernetes manifests (applied in numeric order)
+
+### Configure environment variables
+
+Create a `.env` file in the project root directory:
+
+```env
+POSTGRES_USER=your_user
+POSTGRES_PASSWORD=your_password
+POSTGRES_DB=your_database
+JWT_SECRET=your_secret
+```
+
+Use the variable names and values required by the current Compose configuration and application services.
+
+**Important:** Never commit `.env` or expose production credentials.
+
+### Start the application
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+### Verify containers
+
+```bash
+docker compose ps
+```
+
+### Access the application
+
+Open:
+
+```text
+http://localhost:8090
+```
+
+If running on a remote Linux machine, use:
+
+```text
+http://<SERVER_IP>:8090
+```
+
+Make sure port `8090` is allowed by the server firewall.
+
+### Useful Docker Compose commands
+
+```bash
+# View running services
+docker compose ps
+
+# Follow all service logs
+docker compose logs -f
+
+# View a specific service's logs
+docker compose logs -f web
+
+# Restart services
+docker compose restart
+
+# Stop services without deleting database data
+docker compose down
+```
+
+**Note:** Avoid `docker compose down -v` unless you intentionally want to delete the persistent database volume.
+
+## 4. Kubernetes Deployment
+
+The project also includes Kubernetes manifests for deploying the microservices on a kubeadm cluster.
+
+### Repository Structure
+
+```text
+.
+├── docker-compose.yml
+├── k8s/
 │   ├── 00-namespace.yaml
 │   ├── 01-secrets.yaml
 │   ├── 02-postgres-storage.yaml
@@ -18,127 +138,31 @@ ecommerce-project/
 │   ├── 07-payment.yaml
 │   ├── 08-search.yaml
 │   ├── 09-web.yaml
-│   ├── 10-ingress.yaml    # routing rules (needs an Ingress Controller)
-│   └── 11-hpa.yaml        # pod auto-scaling (needs metrics-server)
-└── rollback.sh            # deploy + automatic rollback on failure
+│   ├── 10-ingress.yaml
+│   └── 11-hpa.yaml
+└── rollback.sh
 ```
 
-## 2. Docker images
+### Cluster Requirements
 
-All images are on Docker Hub in one repository: `yousefzz/nova-ecommerce`, one tag per service:
+- Two Ubuntu EC2 instances.
+- One Kubernetes control-plane node.
+- One Kubernetes worker node.
+- Minimum recommended instance size: 2 vCPU and 4 GB RAM each.
+- Containerd as the container runtime.
+- Flannel as the pod network plugin.
 
-| Service | Image tag | Container port |
-|---------|-----------|----------------|
-| web | `yousefzz/nova-ecommerce:web-v1` | 80 |
-| product | `yousefzz/nova-ecommerce:product-v1` | 8000 |
-| user | `yousefzz/nova-ecommerce:user-v1` | 8000 |
-| order | `yousefzz/nova-ecommerce:order-v1` | 8000 |
-| payment | `yousefzz/nova-ecommerce:payment-v1` | 8000 |
-| search | `yousefzz/nova-ecommerce:search-v1` | 8000 |
-| database | `postgres:16` (with a volume) | 5432 |
+### Initialize the cluster
 
-Kubernetes pulls these images automatically, so nothing needs to be built on the cluster.
-
-## 3. Run locally with Docker Compose
-
-Create a `.env` file next to `docker-compose.yml`:
-
-```
-POSTGRES_USER=...
-POSTGRES_PASSWORD=...
-POSTGRES_DB=...
-JWT_SECRET=...
-```
-
-Then:
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-The web service is on port 80.
-
-## 4. Deploy on AWS EC2 with Kubernetes
-
-### 4.1 Create the machines
-
-Create **2 EC2 instances**, both with:
-
-- OS: **Ubuntu**
-- Size: **t3.medium or bigger** (2 vCPU, 4 GB RAM minimum)
-- The **same Security Group**
-
-| Machine | Role |
-|---------|------|
-| Instance 1 | Kubernetes control plane |
-| Instance 2 | Kubernetes worker |
-
-**Security Group inbound rules:**
-
-- SSH (22) from your IP
-- All traffic from the **same Security Group** (lets the nodes talk to each other: API server 6443, kubelet 10250, Flannel, etc.)
-- Custom TCP `30000-32767` from your IP (NodePort range, to open the website from your browser)
-
-### 4.2 Prepare BOTH machines (control plane and worker)
-
-Paste this in **User data** when creating the instance, or run it as root on each machine:
-
-```bash
-#!/bin/bash
-set -e
-K8S_VERSION="v1.33"
-
-# swap off
-swapoff -a
-sed -i '/ swap / s/^/#/' /etc/fstab
-
-# kernel modules and network settings
-cat <<EOF > /etc/modules-load.d/k8s.conf
-overlay
-br_netfilter
-EOF
-modprobe overlay
-modprobe br_netfilter
-cat <<EOF > /etc/sysctl.d/k8s.conf
-net.bridge.bridge-nf-call-iptables  = 1
-net.bridge.bridge-nf-call-ip6tables = 1
-net.ipv4.ip_forward                 = 1
-EOF
-sysctl --system
-
-# containerd
-apt-get update
-apt-get install -y containerd apt-transport-https ca-certificates curl gpg
-mkdir -p /etc/containerd
-containerd config default > /etc/containerd/config.toml
-sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
-systemctl restart containerd
-systemctl enable containerd
-
-# kubeadm, kubelet, kubectl
-mkdir -p /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/${K8S_VERSION}/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${K8S_VERSION}/deb/ /" > /etc/apt/sources.list.d/kubernetes.list
-apt-get update
-apt-get install -y kubelet kubeadm kubectl
-apt-mark hold kubelet kubeadm kubectl
-systemctl enable kubelet
-```
-
-Check on each machine:
-
-```bash
-kubeadm version && systemctl is-active containerd
-```
-
-### 4.3 Create the cluster (control plane only)
-
-> **Important:** the `--pod-network-cidr` flag is required. Without it Flannel crashes with `pod cidr not assigned`.
+On the control-plane node:
 
 ```bash
 sudo kubeadm init --pod-network-cidr=10.244.0.0/16
+```
 
+Configure kubectl and install Flannel:
+
+```bash
 mkdir -p $HOME/.kube
 sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
@@ -146,104 +170,88 @@ sudo chown $(id -u):$(id -g) $HOME/.kube/config
 kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
 ```
 
-Save the `kubeadm join ...` command printed at the end of `kubeadm init`.
+Join the worker node using the `kubeadm join` command generated during initialization.
 
-### 4.4 Join the worker (worker only)
+### Install cluster add-ons
 
-Run the saved command with `sudo`:
+Before deploying the application, configure:
+
+- A default StorageClass, such as Local Path Provisioner.
+- An Ingress Controller, such as ingress-nginx.
+- Metrics Server for Horizontal Pod Autoscaling.
+
+### Deploy the application
 
 ```bash
-sudo kubeadm join <CONTROL_PLANE_PRIVATE_IP>:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>
+kubectl apply -f k8s/
 ```
 
-Back on the control plane:
+Or use the deployment and rollback script:
 
 ```bash
-kubectl get nodes
-```
-
-Wait until both nodes are `Ready`.
-
-### 4.5 Install the cluster add-ons (control plane)
-
-A plain kubeadm cluster has no default storage, no Ingress Controller and no metrics. Install them once per cluster, **before** deploying the project.
-
-**Storage (local-path) and make it the default StorageClass.** Without it the database PVC stays `Pending`:
-
-```bash
-kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.30/deploy/local-path-storage.yaml
-kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
-```
-
-**Ingress Controller (nginx).** Without it `10-ingress.yaml` does nothing:
-
-```bash
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/baremetal/deploy.yaml
-kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=180s
-```
-
-**Metrics Server.** Without it the HPA shows `<unknown>`:
-
-```bash
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-kubectl patch deployment metrics-server -n kube-system --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-```
-
-### 4.6 Deploy the project (control plane)
-
-```bash
-git clone https://github.com/Joe-A7medd/ecommerce-project.git
-cd ecommerce-project
 bash rollback.sh
 ```
 
-`rollback.sh` applies everything in `k8s/` and waits for each deployment. If a deployment fails to become ready, it automatically runs `kubectl rollout undo` for it.
-
-### 4.7 Verify
+### Verify deployment
 
 ```bash
-kubectl get pods -n ecommerce          # all pods 1/1 Running
-kubectl get hpa -n ecommerce           # targets show a % (not <unknown>)
-kubectl get ingress -n ecommerce
+kubectl get nodes
+kubectl get pods -n ecommerce
 kubectl get svc -n ecommerce
-kubectl get svc -n ingress-nginx       # NodePort of the Ingress Controller
+kubectl get ingress -n ecommerce
+kubectl get hpa -n ecommerce
 ```
 
-### 4.8 Open the website
+## 5. Updating and Rollback
 
-The cluster has no cloud load balancer, so `LoadBalancer` services keep `EXTERNAL-IP` as `<pending>`. This is expected. Use the **NodePort** on the **worker's public IP**:
+For application updates:
 
-```
-http://<WORKER_PUBLIC_IP>:<NODEPORT>
-```
+1. Build and push a new Docker image tag.
+2. Update the corresponding image reference in the Kubernetes deployment manifest.
+3. Apply the updated manifest or run the deployment script.
+4. Verify the rollout.
 
-- Directly to the web service: the port shown for `web` in `kubectl get svc -n ecommerce` (the number after `8080:`).
-- Through the Ingress: the HTTP NodePort of `ingress-nginx-controller` in `kubectl get svc -n ingress-nginx`.
-
-Make sure the Security Group allows that port.
-
-## 5. Updating the app and rollback
-
-1. Push the new image to Docker Hub with a **new tag** (for example `product-v2`).
-2. Change the `image:` line in the matching file in `k8s/`.
-3. Run `bash rollback.sh`.
-
-Kubernetes replaces pods gradually (rolling update) so the site stays up. If the new version never becomes ready, the script rolls back to the previous one.
-
-Manual commands:
+Useful commands:
 
 ```bash
 kubectl rollout history deployment/product -n ecommerce
 kubectl rollout undo deployment/product -n ecommerce
 ```
 
+Use versioned image tags such as `product-v2` instead of overwriting existing tags to support reliable rollbacks.
+
 ## 6. Auto-scaling
 
-`k8s/11-hpa.yaml` scales web, product, user, order, payment and search between 1 and 4 pods when average CPU passes 70%. Each deployment has `resources.requests`, which the HPA needs. The database is not scaled.
+The Kubernetes configuration includes Horizontal Pod Autoscalers for the application services.
 
-## 7. Notes for the next developer
+The HPA configuration targets CPU utilization and scales supported services between 1 and 4 replicas.
 
-- Docker, Docker Compose, Kubernetes and rollback are done here. Still to do: CI/CD (Jenkins), Terraform, Ansible, Prometheus/Grafana and the Nginx reverse proxy.
-- To automate the cluster setup with Ansible/Terraform, the steps in sections 4.1 to 4.5 must be included, especially `--pod-network-cidr=10.244.0.0/16`, Flannel, the default StorageClass, the Ingress Controller and metrics-server.
-- `01-secrets.yaml` contains **test values only**. Replace them before any real use.
-- All images use per-service `-v1` tags; use new tags for updates so rollback works.
+Metrics Server must be installed and resource requests must be configured for CPU-based autoscaling.
+
+The PostgreSQL database is not horizontally scaled by this configuration.
+
+## 7. Security Notes
+
+- Replace all test secrets before production deployment.
+- Keep `.env` out of Git.
+- Do not expose PostgreSQL directly to the public internet.
+- Restrict server and Kubernetes access through appropriate firewall and Security Group rules.
+- Use HTTPS and secure secret management for production deployments.
+
+## 8. Project Status
+
+| Component | Status |
+|---|---|
+| Docker containerization | Implemented |
+| Docker Compose deployment | Tested |
+| Docker Hub image publishing | Implemented |
+| Kubernetes manifests | Included |
+| Kubernetes deployment and rollback | Included |
+| CI/CD | Planned |
+| Terraform | Planned |
+| Ansible | Planned |
+| Prometheus & Grafana | Planned |
+
+---
+
+**Maintained by the project team.**
