@@ -2,7 +2,7 @@
 services:
 
   web:
-    build: ./services/web
+    image: moatazdiaaata/nova-ecommerce:web-v2
     container_name: web-container
     ports:
       - "8090:80"
@@ -25,7 +25,7 @@ services:
       retries: 3
 
   product:
-    build: ./services/product
+    image: moatazdiaaata/nova-ecommerce:product-v1
     container_name: product-container
     restart: unless-stopped
     healthcheck: &backend-health
@@ -36,7 +36,7 @@ services:
       start_period: 10s
 
   user:
-    build: ./services/user
+    image: moatazdiaaata/nova-ecommerce:user-v1
     container_name: user-container
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
@@ -48,7 +48,7 @@ services:
     healthcheck: *backend-health
 
   order:
-    build: ./services/order
+    image: moatazdiaaata/nova-ecommerce:order-v1
     container_name: order-container
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
@@ -63,7 +63,7 @@ services:
     healthcheck: *backend-health
 
   payment:
-    build: ./services/payment
+    image: moatazdiaaata/nova-ecommerce:payment-v1
     container_name: payment-container
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
@@ -78,7 +78,7 @@ services:
     healthcheck: *backend-health
 
   search:
-    build: ./services/search
+    image: moatazdiaaata/nova-ecommerce:search-v1
     container_name: search-container
     environment:
       PRODUCT_SERVICE_URL: http://product:8000
