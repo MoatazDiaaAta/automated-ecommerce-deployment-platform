@@ -6,41 +6,81 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: database}
+    matchLabels:
+      app: database
   template:
     metadata:
-      labels: {app: database}
+      labels:
+        app: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: master
+
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+
       containers:
         - name: database
           image: postgres:16
+          imagePullPolicy: IfNotPresent
+
           ports:
-            - containerPort: 5432
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+
           env:
             - name: POSTGRES_USER
-              valueFrom: {secretKeyRef: {name: ecommerce-secrets, key: POSTGRES_USER}}
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: POSTGRES_USER
+
             - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: ecommerce-secrets, key: POSTGRES_PASSWORD}}
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: POSTGRES_PASSWORD
+
             - name: POSTGRES_DB
-              valueFrom: {secretKeyRef: {name: ecommerce-secrets, key: POSTGRES_DB}}
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: POSTGRES_DB
+
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
+
           readinessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 5
+
           livenessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
       volumes:
         - name: postgres-data
           persistentVolumeClaim:
             claimName: postgres-data
+
 ---
 apiVersion: v1
 kind: Service
@@ -48,9 +88,11 @@ metadata:
   name: database
   namespace: ecommerce
 spec:
-  selector: {app: database}
-  ports:
-    - port: 5432
-      targetPort: 5432
   type: ClusterIP
-
+  selector:
+    app: database
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP

@@ -6,16 +6,19 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: web}
+    matchLabels:
+      app: web
   template:
     metadata:
-      labels: {app: web}
+      labels:
+        app: web
     spec:
       containers:
         - name: web
-          image: yousefzz/nova-ecommerce:web-v1
+          image: moatazdiaaata/nova-ecommerce:web-v2
           imagePullPolicy: IfNotPresent
-          ports: [{containerPort: 80}]
+          ports:
+            - containerPort: 80
           resources:
             requests:
               cpu: 100m
@@ -24,12 +27,16 @@ spec:
               cpu: 500m
               memory: 256Mi
           readinessProbe:
-            httpGet: {path: /, port: 80}
+            httpGet:
+              path: /
+              port: 80
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
-            httpGet: {path: /, port: 80}
+            httpGet:
+              path: /
+              port: 80
             initialDelaySeconds: 10
             periodSeconds: 30
 ---
@@ -39,9 +46,10 @@ metadata:
   name: web
   namespace: ecommerce
 spec:
-  selector: {app: web}
+  type: ClusterIP
+  selector:
+    app: web
   ports:
     - name: http
       port: 8080
       targetPort: 80
-  type: LoadBalancer
