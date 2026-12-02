@@ -30,3 +30,10 @@ old_data.json
 # Kubernetes
 0*.kubeconfig
 k8s/01-secrets.yaml
+*.kubeconfig
+
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.pem
