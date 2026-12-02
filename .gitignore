@@ -28,4 +28,5 @@ backups/
 old_data.json
 
 # Kubernetes
-*.kubeconfig
+0*.kubeconfig
+k8s/01-secrets.yaml
