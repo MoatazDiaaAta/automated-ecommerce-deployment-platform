@@ -38,14 +38,6 @@ resource "aws_security_group" "ecommerce_master_sg" {
   }
 
   ingress {
-    description = "Jenkins UI from allowed IPs"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = var.allowed_cidr_blocks
-  }
-
-  ingress {
     description = "Kubernetes API from VPC (worker join) and allowed IPs (kubectl)"
     from_port   = 6443
     to_port     = 6443

@@ -19,10 +19,6 @@ output "worker_private_ip" {
 }
 
 # ---------- روابط الخدمات ----------
-output "jenkins_url" {
-  value = "http://${aws_instance.ecommerce_master.public_ip}:8080"
-}
-
 output "grafana_url" {
   value = "http://${aws_instance.ecommerce_worker.public_ip}:${var.grafana_nodeport}"
 }
