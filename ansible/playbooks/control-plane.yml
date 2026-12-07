@@ -8,5 +8,6 @@
     - ../group_vars/all.yml
 
   roles:
+    - docker
     - control_plane
     - flannel
