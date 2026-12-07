@@ -73,7 +73,83 @@ _TODO: team member to add this section._
 
 ## Ansible
 
-_TODO: team member to add this section._
+Ansible is used to automate the preparation and configuration of the Kubernetes infrastructure across the master and worker EC2 instances.
+
+### Ansible Directory Structure
+
+```text
+ansible/
+├── ansible.cfg
+├── requirements.yml
+├── inventory/
+│   ├── hosts.ini
+│   └── hosts.example.ini
+├── group_vars/
+│   └── all.yml
+├── playbooks/
+│   ├── site.yml
+│   ├── prerequisites.yml
+│   ├── control-plane.yml
+│   └── worker.yml
+└── roles/
+    ├── common/
+    ├── containerd/
+    ├── kubernetes/
+    ├── control_plane/
+    ├── flannel/
+    └── worker/
+```
+
+### Implemented Configuration
+
+- **Common:** Updates package information, installs required system utilities, disables swap, loads kernel modules, configures networking parameters, and sets hostnames.
+- **Containerd:** Installs and configures containerd as the Kubernetes container runtime, with SystemdCgroup enabled.
+- **Kubernetes:** Configures the official Kubernetes APT repository and installs kubelet, kubeadm, and kubectl on the appropriate nodes.
+- **Control Plane:** Initializes the Kubernetes control plane using kubeadm and configures the kubeconfig file.
+- **Flannel:** Deploys Flannel as the cluster Pod network plugin using the `10.244.0.0/16` Pod network CIDR.
+- **Worker:** Generates a temporary kubeadm join command and joins worker nodes to the cluster when they have not already joined.
+
+### Deployment
+
+1. Configure the Ansible inventory in `inventory/hosts.ini` with the master and worker private IP addresses.
+2. Configure the required variables in `group_vars/all.yml`.
+3. Ensure SSH connectivity and sudo privileges are available for both nodes.
+4. Run the complete deployment from the Ansible directory:
+
+```bash
+cd ansible
+ansible-playbook playbooks/site.yml
+```
+
+The main playbook orchestrates the deployment in the following order:
+
+1. `prerequisites.yml`
+2. `control-plane.yml`
+3. `worker.yml`
+
+### Verification
+
+Check the Kubernetes nodes:
+
+```bash
+kubectl get nodes -o wide
+```
+
+Check all cluster pods:
+
+```bash
+kubectl get pods -A
+```
+
+Check Ansible playbook syntax:
+
+```bash
+ansible-playbook playbooks/site.yml --syntax-check
+```
+
+The deployment uses conditional tasks to avoid reinitializing an existing control plane or joining an already registered worker node.
+
+**Security:** The actual inventory file containing server connection details is excluded from Git. Use `hosts.example.ini` as a template and never commit private SSH keys or sensitive credentials.
 
 ## CI/CD (Jenkins)
 
