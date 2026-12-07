@@ -1,4 +1,15 @@
 ---
+- name: Check which workers need to join
+  hosts: workers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check worker kubelet configuration
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: worker_kubelet_conf
+
 - name: Generate Kubernetes worker join command
   hosts: control_plane
   become: true
@@ -10,6 +21,12 @@
         cmd: kubeadm token create --ttl 1h --print-join-command
       register: kubeadm_join_command
       no_log: true
+      when: >
+        groups['workers']
+        | map('extract', hostvars)
+        | selectattr('worker_kubelet_conf.stat.exists', 'equalto', false)
+        | list
+        | length > 0
 
 - name: Join worker nodes to Kubernetes cluster
   hosts: workers
