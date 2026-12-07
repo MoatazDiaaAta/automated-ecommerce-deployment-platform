@@ -26,7 +26,7 @@ resource "aws_security_group" "ecommerce_alb_sg" {
 # ---------- Master Security Group ----------
 resource "aws_security_group" "ecommerce_master_sg" {
   name        = "${var.project_name}-master-sg"
-  description = "Kubernetes control plane and Jenkins"
+  description = "Kubernetes control plane"
   vpc_id      = var.vpc_id
 
   ingress {
@@ -37,13 +37,6 @@ resource "aws_security_group" "ecommerce_master_sg" {
     cidr_blocks = var.allowed_cidr_blocks
   }
 
-  ingress {
-    description = "Jenkins UI from allowed IPs"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = var.allowed_cidr_blocks
-  }
 
   ingress {
     description = "Kubernetes API from VPC (worker join) and allowed IPs (kubectl)"

@@ -17,9 +17,6 @@ output "worker_private_ip" {
   value = module.ec2.worker_private_ip
 }
 
-output "jenkins_url" {
-  value = "http://${module.ec2.master_public_ip}:8080"
-}
 
 output "grafana_url" {
   value = "http://${module.ec2.worker_public_ip}:${var.grafana_nodeport}"
