@@ -9,3 +9,4 @@ metadata:
 spec:
   type: ExternalName
   externalName: ecommerce-postgres.cufkueyqol4u.us-east-1.rds.amazonaws.com
+  
