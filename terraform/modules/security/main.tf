@@ -94,6 +94,21 @@ resource "aws_security_group" "ecommerce_worker_sg" {
     protocol    = "tcp"
     cidr_blocks = var.allowed_cidr_blocks
   }
+  ingress {
+    description = "Jenkins UI from allowed IPs"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+
+  ingress {
+    description = "ingress-nginx NodePort (direct test) from allowed IPs"
+    from_port   = 30080
+    to_port     = 30080
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
 
   egress {
     description = "Outbound (apt, docker pull)"
@@ -106,27 +121,30 @@ resource "aws_security_group" "ecommerce_worker_sg" {
   tags = { Name = "${var.project_name}-worker-sg" }
 }
 
-# ---------- Master <-> Worker ----------
-resource "aws_security_group_rule" "ecommerce_master_from_worker" {
-  type                     = "ingress"
-  description              = "Cluster traffic from worker"
-  from_port                = 0
-  to_port                  = 0
-  protocol                 = "-1"
-  security_group_id        = aws_security_group.ecommerce_master_sg.id
-  source_security_group_id = aws_security_group.ecommerce_worker_sg.id
-}
+# ---------- Cluster SG (Master <-> Worker) ----------
+resource "aws_security_group" "ecommerce_cluster_sg" {
+  name        = "${var.project_name}-cluster-sg"
+  description = "Kubernetes node-to-node traffic (master and worker)"
+  vpc_id      = var.vpc_id
 
-resource "aws_security_group_rule" "ecommerce_worker_from_master" {
-  type                     = "ingress"
-  description              = "Cluster traffic from master"
-  from_port                = 0
-  to_port                  = 0
-  protocol                 = "-1"
-  security_group_id        = aws_security_group.ecommerce_worker_sg.id
-  source_security_group_id = aws_security_group.ecommerce_master_sg.id
-}
+  ingress {
+    description = "All traffic between cluster nodes"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    self        = true
+  }
 
+  egress {
+    description = "Outbound"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = { Name = "${var.project_name}-cluster-sg" }
+}
 # ---------- RDS Security Group ----------
 resource "aws_security_group" "ecommerce_rds_sg" {
   name        = "${var.project_name}-rds-sg"

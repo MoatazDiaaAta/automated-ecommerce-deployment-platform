@@ -13,7 +13,7 @@ resource "aws_instance" "ecommerce_master" {
   instance_type               = var.instance_type
   key_name                    = var.key_name
   subnet_id                   = var.public_subnet_ids[0]
-  vpc_security_group_ids      = [var.master_sg_id]
+  vpc_security_group_ids      = [var.master_sg_id, var.cluster_sg_id]
   iam_instance_profile        = var.instance_profile_name
   associate_public_ip_address = true
 
@@ -33,7 +33,7 @@ resource "aws_instance" "ecommerce_worker" {
   instance_type               = var.worker_instance_type
   key_name                    = var.key_name
   subnet_id                   = var.public_subnet_ids[1]
-  vpc_security_group_ids      = [var.worker_sg_id]
+  vpc_security_group_ids      = [var.worker_sg_id, var.cluster_sg_id]
   iam_instance_profile        = var.instance_profile_name
   associate_public_ip_address = true
 

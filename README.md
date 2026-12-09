@@ -21,7 +21,7 @@ The AWS infrastructure is provisioned with Terraform, split into modules.
 - **RDS:** PostgreSQL 16 in private subnets, reachable from the EC2 nodes only
 - **ALB:** HTTP 80, forwards to the Worker on NodePort 30080 (ingress controller)
 - **S3:** versioned private bucket, accessed by the EC2 nodes through an IAM Role (no access keys)
-- **Security Groups:** least privilege (SSH, kubectl, Grafana and Prometheus only from `allowed_cidr_blocks`)
+- **Security Groups:** least privilege. SSH, kubectl, Jenkins, Grafana and Prometheus are open only to `allowed_cidr_blocks`. A shared cluster security group allows all traffic between the Master and the Worker.
 
 ### Structure
 
@@ -44,21 +44,27 @@ terraform output      # IPs, RDS endpoint, ALB URL, S3 bucket name
 terraform destroy     # when finished, to avoid AWS costs
 ```
 
-### Fixed ports
+### Ports
 
-| Service | NodePort |
-|---|---|
-| Ingress controller (ALB target) | 30080 |
-| Jenkins | 8080 (restricted to allowed IPs) |
-| Grafana | 32000 |
-| Prometheus | 32090 |
+| Service | Port | Open to |
+|---|---|---|
+| Ingress controller (ALB target) | 30080 (Worker) | ALB, and allowed IPs for direct tests |
+| Jenkins | 8080 (Worker) | allowed IPs |
+| Grafana | 32000 (Worker) | allowed IPs |
+| Prometheus | 32090 (Worker) | allowed IPs |
+| Kubernetes API | 6443 (Master) | VPC and allowed IPs |
+| SSH | 22 (Master, Worker) | allowed IPs |
+| PostgreSQL | 5432 (RDS) | Master and Worker only |
 
 ### Notes
 
 - Pre-requisite: an EC2 key pair named `ecommerce-key` must exist in us-east-1.
-- Public IPs change on every apply; use `terraform output` for the current values.
+- To give a team member access, add their public IP (`curl ifconfig.me`) to `allowed_cidr_blocks` in `terraform.tfvars` and run `terraform apply`. Do not edit Security Groups manually in the console: the next `apply` overwrites manual changes.
+- Public IPs change after a `destroy` + `apply` (or after stopping/starting an instance). Use `terraform output` for the current values.
+- After `destroy` + `apply`, the RDS endpoint and the Master IP change, so the `database` ExternalName Service and the Jenkins `kubeconfig` credential must be updated. ingress-nginx and Jenkins must also be reinstalled.
 - Only one person runs apply/destroy (the state file is local).
 - `terraform.tfvars`, `*.tfstate` and `*.pem` are git-ignored and must never be committed.
+
 
 ## Docker & Docker Compose
 

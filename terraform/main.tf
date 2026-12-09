@@ -34,6 +34,7 @@ module "ec2" {
   public_subnet_ids     = module.vpc.public_subnet_ids
   master_sg_id          = module.security.master_sg_id
   worker_sg_id          = module.security.worker_sg_id
+  cluster_sg_id         = module.security.cluster_sg_id
   instance_profile_name = module.iam.instance_profile_name
 }
 

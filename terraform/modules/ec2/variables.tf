@@ -29,3 +29,7 @@ variable "worker_sg_id" {
 variable "instance_profile_name" {
   type = string
 }
+
+variable "cluster_sg_id" {
+  type = string
+}

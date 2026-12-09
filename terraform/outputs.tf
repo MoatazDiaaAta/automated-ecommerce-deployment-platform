@@ -17,13 +17,16 @@ output "worker_private_ip" {
   value = module.ec2.worker_private_ip
 }
 
-
 output "grafana_url" {
   value = "http://${module.ec2.worker_public_ip}:${var.grafana_nodeport}"
 }
 
 output "prometheus_url" {
   value = "http://${module.ec2.worker_public_ip}:${var.prometheus_nodeport}"
+}
+
+output "jenkins_url" {
+  value = "http://${module.ec2.worker_public_ip}:8080"
 }
 
 output "website_url" {
