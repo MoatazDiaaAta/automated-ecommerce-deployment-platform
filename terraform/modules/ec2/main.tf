@@ -22,6 +22,10 @@ resource "aws_instance" "ecommerce_master" {
     volume_type = "gp3"
   }
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name = "${var.project_name}-master"
     Role = "master"
@@ -40,6 +44,10 @@ resource "aws_instance" "ecommerce_worker" {
   root_block_device {
     volume_size = 40
     volume_type = "gp3"
+  }
+
+  lifecycle {
+    ignore_changes = [ami]
   }
 
   tags = {
