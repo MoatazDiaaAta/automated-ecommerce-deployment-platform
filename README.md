@@ -369,3 +369,21 @@ Open Prometheus at `http://<WORKER_PUBLIC_IP>:32090` → **Status → Targets**:
 `kubectl top` and the HPA need **metrics-server**, which is separate from Prometheus.
 
 See [`k8s/monitoring/README.md`](k8s/monitoring/README.md) for resource limits, troubleshooting and limitations.
+
+## Screenshots
+
+### Running application
+
+![NOVA store running behind the ALB](Documentation/screenshots/website-home.png)
+
+### Jenkins CI/CD pipeline
+
+![Jenkins pipeline stage view](Documentation/screenshots/jenkins-pipeline-stage-view.png)
+
+### Monitoring (Grafana)
+
+![Infrastructure overview](Documentation/screenshots/grafana-infrastructure-overview.png)
+
+![Kubernetes workloads](Documentation/screenshots/grafana-kubernetes-workloads.png)
+
+![Application performance](Documentation/screenshots/grafana-application-performance.png)
